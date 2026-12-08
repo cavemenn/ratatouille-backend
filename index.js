@@ -67,7 +67,7 @@ app.get('/recipes/:id', async (req, res) => {
       return res.status(400).json({ error: 'Recipe id must be a number'});
     }
 
-    if (id < 0){
+    if (id < 1){
       return res.status(400).json({ error: 'Recide id must be a positive integer'});
     }
 
