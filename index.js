@@ -96,7 +96,9 @@ app.get('/recipes/:id', async (req, res) => {
 app.post('/users', async (req,res) => {
   const { username, email } = req.body;
   try {
-    if (!username || !username.trim() || !email || !email.trim()) {
+    if (
+      typeof username !== "string" || !username.trim() ||
+      typeof email !== "string" || !email.trim()) {
       return res.status(400).json({ error: 'Please enter a username and email' })
     }
 
