@@ -64,7 +64,7 @@ app.get('/recipes/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)){
-      return res.status(400).json({ error: 'Recide id must be a number'});
+      return res.status(400).json({ error: 'Recipe id must be a number'});
     }
 
     const result = await pool.query(
@@ -81,12 +81,78 @@ app.get('/recipes/:id', async (req, res) => {
       return res.status(404).json({ error: 'Recipe not found' })
     }
 
-    res.json(result.rows)
+    res.json(result.rows[0])
 
   } catch(err) {
     console.error(err);
     res.status(500).json({ error: 'Something went wrong' })
+  }
+})
 
+app.post('/users', async (req,res) => {
+  const { username, email } = req.body;
+  try {
+    if (!username || !username.trim() || !email || !email.trim()) {
+      return res.status(400).json({ error: 'Please enter a username and email' })
+    }
+
+    const cleanName = username.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    const nameCheck = await pool.query(
+      `SELECT id FROM ratatouille_users WHERE LOWER(username) = LOWER($1)`,
+      [cleanName]
+    )
+
+    if (nameCheck.rows.length > 0) {
+      return res.status(409).json({ error: 'That username already exists' });
+    }
+
+    const emailCheck = await pool.query(
+      `SELECT id FROM ratatouille_users WHERE email = $1`,
+      [cleanEmail]
+    )
+
+    if (emailCheck.rows.length > 0) {
+      return res.status(409).json({ error: 'That email already exists' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO ratatouille_users (username, email) VALUES ($1, $2) RETURNING id, username`,
+      [cleanName, cleanEmail]
+    )
+    res.status(201).json(result.rows[0])
+  } catch(err) {
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' })
+  }
+})
+
+app.post('/recipes', async (req, res) => {
+  try {
+    const { name, author, ingredients, instructions, category } = req.body;
+
+    if (!name || !author || !ingredients || !instructions || !category){
+      return res.status(400).json({ error: 'Please fill in all fields' })
+    }
+
+    const authorID = Number(author);
+    const categoryID = Number(category);
+
+    if (!Number.isInteger(authorID) || !Number.isInteger(categoryID)) {
+      return res.status(400).json({ error: 'Author & Category must be a number' })
+    }
+
+    const result = await pool.query(
+      `INSERT INTO ratatouille_recipes (name, ingredients, instructions, author, category)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING *`,
+        [name, ingredients, instructions, authorID, categoryID]
+    )
+    res.status(201).json(result.rows[0])
+  } catch(err) {
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' })
   }
 })
 
