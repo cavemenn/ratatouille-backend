@@ -67,6 +67,10 @@ app.get('/recipes/:id', async (req, res) => {
       return res.status(400).json({ error: 'Recipe id must be a number'});
     }
 
+    if (id < 0){
+      return res.status(400).json({ error: 'Recide id must be a positive integer'});
+    }
+
     const result = await pool.query(
       `SELECT r.id, r.name, r.ingredients, r.instructions, u.username AS chef_name,
               c.category AS category_name, r.created_at
